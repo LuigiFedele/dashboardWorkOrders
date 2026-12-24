@@ -2,11 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from './../prisma/prisma.service';
 import axios from 'axios';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import {
-  intervaloMesAnterior,
-  parseEamDate,
-  rankingPorTecnico,
-} from './fechamento';
+import { parseEamDate } from './eam-date';
 
 @Injectable()
 export class WorkOrderService implements OnApplicationBootstrap {
@@ -155,24 +151,5 @@ export class WorkOrderService implements OnApplicationBootstrap {
   async getStatus() {
     const estado = await this.prisma.syncState.findUnique({ where: { id: 1 } });
     return { ultimaSincronizacao: estado?.lastCompleteAt ?? null };
-  }
-
-  // Ranking por técnico (DME/DMM) das OS concluídas com data no mês anterior
-  async getFechamentoMensal(hoje = new Date()) {
-    const { inicio, fim } = intervaloMesAnterior(hoje);
-    const ordens = await this.prisma.workOrder.findMany({
-      where: {
-        statusCode: 'C',
-        departmentCode: { in: ['DME', 'DMM'] },
-        targetDate: { gte: inicio, lt: fim },
-      },
-    });
-
-    return {
-      ano: inicio.getFullYear(),
-      mes: inicio.getMonth() + 1,
-      dme: rankingPorTecnico(ordens.filter((o) => o.departmentCode === 'DME')),
-      dmm: rankingPorTecnico(ordens.filter((o) => o.departmentCode === 'DMM')),
-    };
   }
 }

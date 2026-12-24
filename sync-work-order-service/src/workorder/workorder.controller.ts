@@ -32,9 +32,4 @@ export class WorkOrderController {
   async getStatus() {
     return this.service.getStatus();
   }
-
-  @Get('fechamento-mensal')
-  async getFechamentoMensal() {
-    return this.service.getFechamentoMensal();
-  }
 }

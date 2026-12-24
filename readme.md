@@ -68,6 +68,8 @@ Aplicação React + TypeScript responsiva e visual, ideal para exibição contí
 
 ## 🎯 Funcionalidades Frontend
 
+- 🔁 Loop com duas versões: **Visão geral** (todas as OS) e **Fechamento do mês** (OS com data no mês anterior), cada uma com seus cards e gráficos
+- ⏱️ Tempo de cada tela ajustável em `src/components/Apresentacao/config.ts`
 - 🖥️ Layout em tela cheia com KPIs e gráficos
 - 📊 Ranking de técnicos com mais ociosidade
 - 🔄 Atualização automática uma vez por dia
@@ -97,7 +99,6 @@ Aplicação React + TypeScript responsiva e visual, ideal para exibição contí
 
 - [POST] http://localhost:8080/workorder/sync
 - [GET] http://localhost:8080/workorder/workorders
-- [GET] http://localhost:8080/workorder/fechamento-mensal
 - [GET] http://localhost:8080/workorder/status
 
 - [Dashboard] http://localhost:3000/
