@@ -1,3 +1,16 @@
+export interface RankingItem {
+  name: string;
+  value: number;
+}
+
+export interface FechamentoMensalData {
+  ano: number;
+  mes: number;
+  parcial: boolean;
+  dme: RankingItem[];
+  dmm: RankingItem[];
+}
+
 export interface StatusMap {
   aberto: string[];
   fechado: string[];

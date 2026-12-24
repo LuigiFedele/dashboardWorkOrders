@@ -15,8 +15,8 @@ import {
   parseTendenciaMensalOrdens,
   parseOrdensAbertasPorSupervisor,
 } from '../api/parsing';
-import { STATUS_MAP, TYPE_MAP } from '../api/types';
-import { fetchOrdens } from '../api';
+import { FechamentoMensalData, STATUS_MAP, TYPE_MAP } from '../api/types';
+import { fetchFechamentoMensal, fetchOrdens } from '../api';
 
 export function useOrdensData() {
   const [kpis, setKpis] = React.useState({
@@ -36,6 +36,7 @@ export function useOrdensData() {
     osPreditivaMes: 0,
   });
   const [chartsData, setChartsData] = React.useState<any>({});
+  const [fechamentoMensal, setFechamentoMensal] = React.useState<FechamentoMensalData | null>(null);
 
   React.useEffect(() => {
     async function getOrdens() {
@@ -84,10 +85,21 @@ export function useOrdensData() {
         console.error('Erro ao buscar ordens:', error);
       }
     }
-    getOrdens();
-    const interval = setInterval(getOrdens, 30000);
+    async function getFechamento() {
+      try {
+        setFechamentoMensal(await fetchFechamentoMensal());
+      } catch (error) {
+        console.error('Erro ao buscar fechamento mensal:', error);
+      }
+    }
+    function atualizar() {
+      getOrdens();
+      getFechamento();
+    }
+    atualizar();
+    const interval = setInterval(atualizar, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  return { kpis, chartsData };
+  return { kpis, chartsData: { ...chartsData, fechamentoMensal } };
 }

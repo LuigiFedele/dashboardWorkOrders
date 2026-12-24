@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Cell, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line, LabelList } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
+import FechamentoMensal from '../FechamentoMensal';
 import { CHART_COLORS, CHART_DIMENSIONS } from './chartConfig';
 
 const CustomBarLabel = (props: any) => {
@@ -223,6 +224,11 @@ const chartList = [
     ),
   },
   {
+    key: 'fechamentoMensal',
+    title: 'Fechamento Mensal DME / DMM',
+    render: (data: any) => <FechamentoMensal data={data.fechamentoMensal} />,
+  },
+  {
     key: 'supervisorOrdensAbertas',
     title: 'Ordens Abertas por Supervisor',
     render: (data: any, COLORS: any) => (
@@ -263,6 +269,7 @@ const OrdensChart = ({ data }: OrdensChartProps) => {
     topEletricistas: data.topEletricistas || [],
     topMecanicos: data.topMecanicos || [],
     supervisorOrdensAbertas: data.supervisorOrdensAbertas || [],
+    fechamentoMensal: data.fechamentoMensal || null,
     // tendenciaMensalOrdens: data.tendenciaMensalOrdens || [],
   };
   const [current, setCurrent] = React.useState(0);

@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from './../prisma/prisma.service';
 import axios from 'axios';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import {
+  intervaloMesAnterior,
+  parseEamDate,
+  rankingPorTecnico,
+  resolveClosedAt,
+} from './fechamento';
 
 @Injectable()
 export class WorkOrderService {
@@ -11,6 +17,20 @@ export class WorkOrderService {
   async syncAllWorkOrders() {
     let cursor = 0;
     let finished = false;
+    let complete = false;
+    let processed = 0;
+
+    const syncStartedAt = new Date();
+    const syncState = await this.prisma.syncState.findUnique({
+      where: { id: 1 },
+    });
+    const known = new Map(
+      (
+        await this.prisma.workOrder.findMany({
+          select: { jobNum: true, statusCode: true, closedAt: true },
+        })
+      ).map((o) => [o.jobNum, o]),
+    );
 
     while (!finished) {
       try {
@@ -41,6 +61,14 @@ export class WorkOrderService {
           const assignedToPersonName = item.ASSIGNEDTO?.DESCRIPTION ?? null;
 
           if (!jobNum) continue;
+          processed++;
+
+          const closedAt = resolveClosedAt({
+            statusCode,
+            completedDate: parseEamDate(item.COMPLETEDDATE),
+            previous: known.get(jobNum),
+            lastCompleteSync: syncState?.lastCompleteAt ?? null,
+          });
 
           try {
             await this.prisma.workOrder.upsert({
@@ -57,6 +85,7 @@ export class WorkOrderService {
                 schedgroupCode,
                 assignedToPersonCode,
                 assignedToPersonName,
+                closedAt,
               },
               create: {
                 jobNum,
@@ -71,6 +100,7 @@ export class WorkOrderService {
                 schedgroupCode,
                 assignedToPersonCode,
                 assignedToPersonName,
+                closedAt,
               },
             });
           } catch (dbError) {
@@ -79,15 +109,63 @@ export class WorkOrderService {
         }
 
         cursor = data.NEXTCURSORPOSITION;
-        if (!cursor || records.length === 0) finished = true;
+        if (!cursor || records.length === 0) {
+          finished = true;
+          complete = processed > 0;
+        }
       } catch (error) {
         console.error('Erro ao buscar dados da API:', error);
         finished = true;
       }
     }
+
+    // Só uma sincronização completa serve de referência para datar fechamentos
+    if (complete) {
+      await this.prisma.syncState.upsert({
+        where: { id: 1 },
+        update: { lastCompleteAt: syncStartedAt },
+        create: {
+          id: 1,
+          firstCompleteAt: syncStartedAt,
+          lastCompleteAt: syncStartedAt,
+        },
+      });
+    }
   }
 
   async getAllWorkOrders() {
     return this.prisma.workOrder.findMany();
+  }
+
+  // Ranking de OS concluídas por técnico (DME/DMM) no mês anterior
+  async getFechamentoMensal(hoje = new Date()) {
+    const { inicio, fim } = intervaloMesAnterior(hoje);
+    const [ordens, semData, syncState] = await Promise.all([
+      this.prisma.workOrder.findMany({
+        where: {
+          statusCode: 'C',
+          departmentCode: { in: ['DME', 'DMM'] },
+          closedAt: { gte: inicio, lt: fim },
+        },
+      }),
+      this.prisma.workOrder.count({
+        where: {
+          statusCode: 'C',
+          departmentCode: { in: ['DME', 'DMM'] },
+          closedAt: null,
+        },
+      }),
+      this.prisma.syncState.findUnique({ where: { id: 1 } }),
+    ]);
+
+    return {
+      ano: inicio.getFullYear(),
+      mes: inicio.getMonth() + 1,
+      // O acompanhamento começou depois do início do mês e há OS sem data
+      parcial:
+        !syncState || (syncState.firstCompleteAt > inicio && semData > 0),
+      dme: rankingPorTecnico(ordens.filter((o) => o.departmentCode === 'DME')),
+      dmm: rankingPorTecnico(ordens.filter((o) => o.departmentCode === 'DMM')),
+    };
   }
 }

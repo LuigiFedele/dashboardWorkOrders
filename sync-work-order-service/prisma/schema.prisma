@@ -24,6 +24,14 @@ model WorkOrder {
   schedgroupDescription String?
   assignedToPersonCode String?
   assignedToPersonName String?
+  closedAt       DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+// Linha única (id = 1) com o histórico de sincronizações completas
+model SyncState {
+  id              Int      @id
+  firstCompleteAt DateTime
+  lastCompleteAt  DateTime
 }

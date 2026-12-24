@@ -17,4 +17,9 @@ export class WorkOrderController {
   async getWorkOrders() {
     return this.service.getAllWorkOrders();
   }
+
+  @Get('fechamento-mensal')
+  async getFechamentoMensal() {
+    return this.service.getFechamentoMensal();
+  }
 }

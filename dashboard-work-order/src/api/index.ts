@@ -1,10 +1,17 @@
-import axios from 'axios';
+import { FechamentoMensalData } from './types';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
 // Função para buscar ordens da API local
 export async function fetchOrdens() {
   const response = await fetch(`${API_URL}/workorder/workorders`);
+  return await response.json();
+}
+
+// Ranking DME/DMM de OS concluídas no mês anterior
+export async function fetchFechamentoMensal(): Promise<FechamentoMensalData> {
+  const response = await fetch(`${API_URL}/workorder/fechamento-mensal`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return await response.json();
 }
 
