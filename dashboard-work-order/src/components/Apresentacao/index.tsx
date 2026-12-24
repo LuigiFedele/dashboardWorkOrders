@@ -93,8 +93,8 @@ const Apresentacao = ({ ordens }: { ordens: Ordem[] }) => {
             transition={{ duration: 0.7, ease: 'easeInOut' }}
           >
             <div className="rounded-lg text-white px-6 py-2 flex items-center gap-6" style={{ backgroundColor: cor }}>
-              <span className="text-3xl font-bold whitespace-nowrap">{nome}</span>
-              <span className="text-3xl whitespace-nowrap">{periodo}</span>
+              <span className="text-2xl 2xl:text-3xl font-bold whitespace-nowrap">{nome}</span>
+              <span className="text-2xl 2xl:text-3xl whitespace-nowrap">{periodo}</span>
               <div className="flex-1 flex gap-2 ml-6">
                 {telas.map((t, i) => (
                   <div key={t.key} className="flex-1 h-2 rounded bg-white/30 overflow-hidden">
@@ -115,13 +115,13 @@ const Apresentacao = ({ ordens }: { ordens: Ordem[] }) => {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={tela.key}
-                  className="absolute inset-0 bg-white rounded-xl shadow px-8 py-5 flex flex-col"
+                  className="absolute inset-0 bg-white rounded-xl shadow px-8 py-3 2xl:py-5 flex flex-col"
                   initial={{ opacity: 0, x: 120 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -120 }}
                   transition={{ duration: 0.4 }}
                 >
-                  <h2 className="text-4xl font-semibold text-gray-900 text-center mb-4">{tela.titulo}</h2>
+                  <h2 className="text-2xl 2xl:text-4xl font-semibold text-gray-900 text-center mb-1 2xl:mb-4">{tela.titulo}</h2>
                   <div className="flex-1 min-h-0 flex flex-col">{tela.conteudo}</div>
                 </motion.div>
               </AnimatePresence>
