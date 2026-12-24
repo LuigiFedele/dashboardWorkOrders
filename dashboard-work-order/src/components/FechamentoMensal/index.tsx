@@ -62,7 +62,7 @@ const FechamentoMensal = ({ data }: { data: FechamentoMensalData | null }) => {
   return (
     <div className="flex flex-col" style={{ height: CHART_DIMENSIONS.height }}>
       <p className="text-2xl text-gray-600 text-center mb-2">
-        OS concluídas em <strong className="text-gray-900">{mes}</strong>
+        OS com data em <strong className="text-gray-900">{mes}</strong>
       </p>
       <div className="flex gap-16 flex-1 min-h-0">
         <Ranking titulo="DME · Elétrica" cor="#2a78d6" itens={data.dme} />
