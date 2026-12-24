@@ -8,7 +8,15 @@ export async function fetchOrdens() {
   return await response.json();
 }
 
-// Ranking DME/DMM de OS concluídas no mês anterior
+// Data da última sincronização completa com o EAM
+export async function fetchUltimaSincronizacao(): Promise<Date | null> {
+  const response = await fetch(`${API_URL}/workorder/status`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const { ultimaSincronizacao } = await response.json();
+  return ultimaSincronizacao ? new Date(ultimaSincronizacao) : null;
+}
+
+// Ranking DME/DMM das OS concluídas com data no mês anterior
 export async function fetchFechamentoMensal(): Promise<FechamentoMensalData> {
   const response = await fetch(`${API_URL}/workorder/fechamento-mensal`);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);

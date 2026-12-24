@@ -1,18 +1,22 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { WorkorderController } from './workorder.controller';
+import { BadGatewayException } from '@nestjs/common';
+import { WorkOrderController } from './workorder.controller';
+import { WorkOrderService } from './workorder.service';
 
-describe('WorkorderController', () => {
-  let controller: WorkorderController;
+describe('WorkOrderController', () => {
+  const comResultado = (ok: boolean) =>
+    new WorkOrderController({
+      syncAllWorkOrders: () => Promise.resolve(ok),
+    } as unknown as WorkOrderService);
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [WorkorderController],
-    }).compile();
-
-    controller = module.get<WorkorderController>(WorkorderController);
+  it('confirma a sincronização completa', async () => {
+    await expect(comResultado(true).sync()).resolves.toEqual({
+      message: 'Sincronização concluída',
+    });
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it('devolve erro quando a sincronização falha', async () => {
+    await expect(comResultado(false).sync()).rejects.toThrow(
+      BadGatewayException,
+    );
   });
 });

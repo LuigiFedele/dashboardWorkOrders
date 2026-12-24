@@ -6,7 +6,6 @@ export interface RankingItem {
 export interface FechamentoMensalData {
   ano: number;
   mes: number;
-  parcial: boolean;
   dme: RankingItem[];
   dmm: RankingItem[];
 }

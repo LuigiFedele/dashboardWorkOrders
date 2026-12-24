@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from './../prisma/prisma.service';
 import axios from 'axios';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -6,35 +6,58 @@ import {
   intervaloMesAnterior,
   parseEamDate,
   rankingPorTecnico,
-  resolveClosedAt,
 } from './fechamento';
 
 @Injectable()
-export class WorkOrderService {
+export class WorkOrderService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(WorkOrderService.name);
+  private syncEmAndamento: Promise<boolean> | null = null;
+
   constructor(private prisma: PrismaService) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_6AM)
-  async syncAllWorkOrders() {
+  // Atualiza ao ligar o computador, sem atrasar a subida da API
+  onApplicationBootstrap() {
+    void this.syncAllWorkOrders();
+  }
+
+  // Retorna true se todas as páginas foram lidas. Chamadas simultâneas
+  // compartilham a mesma sincronização.
+  @Cron(CronExpression.EVERY_2_HOURS)
+  syncAllWorkOrders(): Promise<boolean> {
+    this.syncEmAndamento ??= this.executarSync()
+      .catch((error) => {
+        this.logger.error(`Falha na sincronização: ${error?.message}`);
+        return false;
+      })
+      .finally(() => {
+        this.syncEmAndamento = null;
+      });
+    return this.syncEmAndamento;
+  }
+
+  private async executarSync(): Promise<boolean> {
+    const faltando = [
+      'API-Base-URL',
+      'X-API-Key',
+      'X-Tenant',
+      'X-Organization',
+    ].filter((nome) => !process.env[nome]);
+    if (faltando.length > 0) {
+      this.logger.error(`Configure no .env: ${faltando.join(', ')}`);
+      return false;
+    }
+
     let cursor = 0;
     let finished = false;
     let complete = false;
     let processed = 0;
 
     const syncStartedAt = new Date();
-    const syncState = await this.prisma.syncState.findUnique({
-      where: { id: 1 },
-    });
-    const known = new Map(
-      (
-        await this.prisma.workOrder.findMany({
-          select: { jobNum: true, statusCode: true, closedAt: true },
-        })
-      ).map((o) => [o.jobNum, o]),
-    );
 
     while (!finished) {
       try {
         const response = await axios.get(process.env['API-Base-URL']!, {
+          timeout: 60_000,
           headers: {
             'x-api-key': process.env['X-API-Key']!,
             'tenant': process.env['X-Tenant']!,
@@ -63,12 +86,7 @@ export class WorkOrderService {
           if (!jobNum) continue;
           processed++;
 
-          const closedAt = resolveClosedAt({
-            statusCode,
-            completedDate: parseEamDate(item.COMPLETEDDATE),
-            previous: known.get(jobNum),
-            lastCompleteSync: syncState?.lastCompleteAt ?? null,
-          });
+          const targetDate = parseEamDate(item.TARGETDATE);
 
           try {
             await this.prisma.workOrder.upsert({
@@ -85,7 +103,7 @@ export class WorkOrderService {
                 schedgroupCode,
                 assignedToPersonCode,
                 assignedToPersonName,
-                closedAt,
+                targetDate,
               },
               create: {
                 jobNum,
@@ -100,11 +118,11 @@ export class WorkOrderService {
                 schedgroupCode,
                 assignedToPersonCode,
                 assignedToPersonName,
-                closedAt,
+                targetDate,
               },
             });
           } catch (dbError) {
-            console.error('Erro ao salvar no banco:', dbError, item);
+            this.logger.error(`Erro ao salvar a OS ${jobNum}: ${dbError?.message}`);
           }
         }
 
@@ -114,56 +132,45 @@ export class WorkOrderService {
           complete = processed > 0;
         }
       } catch (error) {
-        console.error('Erro ao buscar dados da API:', error);
+        // Nunca registrar o erro inteiro: o do axios inclui a chave de API
+        this.logger.error(`Erro ao buscar dados da API: ${error?.message}`);
         finished = true;
       }
     }
 
-    // Só uma sincronização completa serve de referência para datar fechamentos
     if (complete) {
       await this.prisma.syncState.upsert({
         where: { id: 1 },
         update: { lastCompleteAt: syncStartedAt },
-        create: {
-          id: 1,
-          firstCompleteAt: syncStartedAt,
-          lastCompleteAt: syncStartedAt,
-        },
+        create: { id: 1, lastCompleteAt: syncStartedAt },
       });
     }
+    return complete;
   }
 
   async getAllWorkOrders() {
     return this.prisma.workOrder.findMany();
   }
 
-  // Ranking de OS concluídas por técnico (DME/DMM) no mês anterior
+  async getStatus() {
+    const estado = await this.prisma.syncState.findUnique({ where: { id: 1 } });
+    return { ultimaSincronizacao: estado?.lastCompleteAt ?? null };
+  }
+
+  // Ranking por técnico (DME/DMM) das OS concluídas com data no mês anterior
   async getFechamentoMensal(hoje = new Date()) {
     const { inicio, fim } = intervaloMesAnterior(hoje);
-    const [ordens, semData, syncState] = await Promise.all([
-      this.prisma.workOrder.findMany({
-        where: {
-          statusCode: 'C',
-          departmentCode: { in: ['DME', 'DMM'] },
-          closedAt: { gte: inicio, lt: fim },
-        },
-      }),
-      this.prisma.workOrder.count({
-        where: {
-          statusCode: 'C',
-          departmentCode: { in: ['DME', 'DMM'] },
-          closedAt: null,
-        },
-      }),
-      this.prisma.syncState.findUnique({ where: { id: 1 } }),
-    ]);
+    const ordens = await this.prisma.workOrder.findMany({
+      where: {
+        statusCode: 'C',
+        departmentCode: { in: ['DME', 'DMM'] },
+        targetDate: { gte: inicio, lt: fim },
+      },
+    });
 
     return {
       ano: inicio.getFullYear(),
       mes: inicio.getMonth() + 1,
-      // O acompanhamento começou depois do início do mês e há OS sem data
-      parcial:
-        !syncState || (syncState.firstCompleteAt > inicio && semData > 0),
       dme: rankingPorTecnico(ordens.filter((o) => o.departmentCode === 'DME')),
       dmm: rankingPorTecnico(ordens.filter((o) => o.departmentCode === 'DMM')),
     };

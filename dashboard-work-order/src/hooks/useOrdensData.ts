@@ -43,7 +43,6 @@ export function useOrdensData() {
       try {
         // const records = await fetchOrdensComCacheLocalStorage();
         const records = await fetchOrdens();
-        console.log('API records:', records); // Debug: veja o que chega da API
         if (Array.isArray(records)) {
           const parsed = {
             volumePorStatus: parseStatusDataComMapa(records, STATUS_MAP),

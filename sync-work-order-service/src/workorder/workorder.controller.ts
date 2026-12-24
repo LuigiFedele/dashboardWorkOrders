@@ -1,4 +1,10 @@
-import { Controller, Post, Get, HttpCode } from '@nestjs/common';
+import {
+  BadGatewayException,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+} from '@nestjs/common';
 import { WorkOrderService } from './workorder.service';
 
 @Controller('workorder')
@@ -8,7 +14,11 @@ export class WorkOrderController {
   @Post('sync')
   @HttpCode(200)
   async sync() {
-    await this.service.syncAllWorkOrders();
+    if (!(await this.service.syncAllWorkOrders())) {
+      throw new BadGatewayException(
+        'Sincronização incompleta. Veja o log do backend.',
+      );
+    }
     return { message: 'Sincronização concluída' };
   }
 
@@ -16,6 +26,11 @@ export class WorkOrderController {
   @HttpCode(200)
   async getWorkOrders() {
     return this.service.getAllWorkOrders();
+  }
+
+  @Get('status')
+  async getStatus() {
+    return this.service.getStatus();
   }
 
   @Get('fechamento-mensal')
