@@ -24,17 +24,17 @@
 				"header": [
 					{
 						"key": "x-api-key",
-						"value": "le13834733-0128-418b-bf88-57933715359e",
+						"value": "{{x_api_key}}",
 						"type": "text"
 					},
 					{
 						"key": "tenant",
-						"value": "EUCATEX_TRN",
+						"value": "{{tenant}}",
 						"type": "text"
 					},
 					{
 						"key": "organization",
-						"value": "UPP-BTU",
+						"value": "{{organization}}",
 						"type": "text"
 					},
 					{
@@ -73,17 +73,17 @@
 				"header": [
 					{
 						"key": "x-api-key",
-						"value": "le13834733-0128-418b-bf88-57933715359e",
+						"value": "{{x_api_key}}",
 						"type": "text"
 					},
 					{
 						"key": "tenant",
-						"value": "EUCATEX_TRN",
+						"value": "{{tenant}}",
 						"type": "text"
 					},
 					{
 						"key": "organization",
-						"value": "UPP-BTU",
+						"value": "{{organization}}",
 						"type": "text"
 					},
 					{
