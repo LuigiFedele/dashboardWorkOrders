@@ -1,16 +1,26 @@
+export interface RankingItem {
+  name: string;
+  value: number;
+}
+
+export interface Ordem {
+  jobNum: string;
+  statusCode: string | null;
+  equipamentCode: string | null;
+  equipamentDescription: string | null;
+  departmentCode: string | null;
+  classCode: string | null;
+  schedgroupCode: string | null;
+  assignedToPersonCode: string | null;
+  assignedToPersonName: string | null;
+  targetDate: string | null; // Data da OS
+}
+
 export interface StatusMap {
   aberto: string[];
   fechado: string[];
   andamento: string[];
   aguardando: string[];
-}
-
-export interface TypeMap {
-  corretiva: { values?: string[]; prefixes?: string[] };
-  preventiva: { values?: string[]; prefixes?: string[] };
-  preditiva: { values?: string[]; prefixes?: string[] };
-  estrategica: { values?: string[]; prefixes?: string[] };
-  melhoria: { values?: string[]; prefixes?: string[] };
 }
 
 export interface ManagerMap {
@@ -24,12 +34,13 @@ export const STATUS_MAP: StatusMap = {
   aguardando: ['A', 'AGAT', 'AGET', 'AGMO', 'AGPA', 'AGRF', 'AMAT', 'APRG', 'PAUS', 'PROJ', 'Q', 'R'], 
 };
 
-export const TYPE_MAP: TypeMap = {
-  corretiva: { prefixes: ['COR-'] },
-  preventiva: { prefixes: ['PRV-'] },
-  estrategica: { prefixes: ['EST-'] },
-  preditiva: { prefixes: ['PDT-'] },
-  melhoria: { prefixes: ['PM-'] },
+// Prefixo do classCode -> nome exibido
+export const TYPE_MAP: Record<string, string> = {
+  'COR-': 'Corretivas',
+  'PRV-': 'Preventivas',
+  'PDT-': 'Preditivas',
+  'PM-': 'Projetos e Melhorias',
+  'EST-': 'Estratégicas',
 };
 
 export const MANAGER_MAP: ManagerMap = {

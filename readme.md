@@ -68,6 +68,8 @@ Aplicação React + TypeScript responsiva e visual, ideal para exibição contí
 
 ## 🎯 Funcionalidades Frontend
 
+- 🔁 Loop com duas versões: **Visão geral** (todas as OS) e **Fechamento do mês** (OS com data no mês anterior), cada uma com seus cards e gráficos
+- ⏱️ Tempo de cada tela ajustável em `src/components/Apresentacao/config.ts`
 - 🖥️ Layout em tela cheia com KPIs e gráficos
 - 📊 Ranking de técnicos com mais ociosidade
 - 🔄 Atualização automática uma vez por dia
@@ -97,6 +99,7 @@ Aplicação React + TypeScript responsiva e visual, ideal para exibição contí
 
 - [POST] http://localhost:8080/workorder/sync
 - [GET] http://localhost:8080/workorder/workorders
+- [GET] http://localhost:8080/workorder/status
 
 - [Dashboard] http://localhost:3000/
 
@@ -126,7 +129,17 @@ model WorkOrder {
 ```
 
 
+## 🔒 Configuração e segurança
+
+- Copie `sync-work-order-service/.env.example` para `.env` e preencha com os dados do EAM.
+- Nunca coloque chaves em arquivos versionados. No Postman, use variáveis (`{{x_api_key}}`).
+- O dashboard e a API só aceitam acesso do próprio computador (127.0.0.1).
+- A sincronização roda ao iniciar e a cada 2 horas. A tela avisa quando os dados estão desatualizados.
+
 ## ▶️ Como Executar
+
+#### Depois de baixar uma nova versão:
+Feche o sistema e execute `atualizarWindows.bat` (ou `./atualizarLinux.sh`).
 
 #### Execução com Docker:
 ```
@@ -135,8 +148,8 @@ docker-compose up --build
 
 #### Execução no Linux:
 ```
-chmod +x start-all.sh
-./start-all.sh
+chmod +x startLinux.sh
+./startLinux.sh
 ```
 
 #### Execução no Windows:

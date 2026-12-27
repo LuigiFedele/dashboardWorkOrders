@@ -1,20 +1,59 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from './../prisma/prisma.service';
 import axios from 'axios';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { parseEamDate } from './eam-date';
 
 @Injectable()
-export class WorkOrderService {
+export class WorkOrderService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(WorkOrderService.name);
+  private syncEmAndamento: Promise<boolean> | null = null;
+
   constructor(private prisma: PrismaService) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_6AM)
-  async syncAllWorkOrders() {
+  // Atualiza ao ligar o computador, sem atrasar a subida da API
+  onApplicationBootstrap() {
+    void this.syncAllWorkOrders();
+  }
+
+  // Retorna true se todas as páginas foram lidas. Chamadas simultâneas
+  // compartilham a mesma sincronização.
+  @Cron(CronExpression.EVERY_2_HOURS)
+  syncAllWorkOrders(): Promise<boolean> {
+    this.syncEmAndamento ??= this.executarSync()
+      .catch((error) => {
+        this.logger.error(`Falha na sincronização: ${error?.message}`);
+        return false;
+      })
+      .finally(() => {
+        this.syncEmAndamento = null;
+      });
+    return this.syncEmAndamento;
+  }
+
+  private async executarSync(): Promise<boolean> {
+    const faltando = [
+      'API-Base-URL',
+      'X-API-Key',
+      'X-Tenant',
+      'X-Organization',
+    ].filter((nome) => !process.env[nome]);
+    if (faltando.length > 0) {
+      this.logger.error(`Configure no .env: ${faltando.join(', ')}`);
+      return false;
+    }
+
     let cursor = 0;
     let finished = false;
+    let complete = false;
+    let processed = 0;
+
+    const syncStartedAt = new Date();
 
     while (!finished) {
       try {
         const response = await axios.get(process.env['API-Base-URL']!, {
+          timeout: 60_000,
           headers: {
             'x-api-key': process.env['X-API-Key']!,
             'tenant': process.env['X-Tenant']!,
@@ -41,6 +80,9 @@ export class WorkOrderService {
           const assignedToPersonName = item.ASSIGNEDTO?.DESCRIPTION ?? null;
 
           if (!jobNum) continue;
+          processed++;
+
+          const targetDate = parseEamDate(item.TARGETDATE);
 
           try {
             await this.prisma.workOrder.upsert({
@@ -57,6 +99,7 @@ export class WorkOrderService {
                 schedgroupCode,
                 assignedToPersonCode,
                 assignedToPersonName,
+                targetDate,
               },
               create: {
                 jobNum,
@@ -71,23 +114,42 @@ export class WorkOrderService {
                 schedgroupCode,
                 assignedToPersonCode,
                 assignedToPersonName,
+                targetDate,
               },
             });
           } catch (dbError) {
-            console.error('Erro ao salvar no banco:', dbError, item);
+            this.logger.error(`Erro ao salvar a OS ${jobNum}: ${dbError?.message}`);
           }
         }
 
         cursor = data.NEXTCURSORPOSITION;
-        if (!cursor || records.length === 0) finished = true;
+        if (!cursor || records.length === 0) {
+          finished = true;
+          complete = processed > 0;
+        }
       } catch (error) {
-        console.error('Erro ao buscar dados da API:', error);
+        // Nunca registrar o erro inteiro: o do axios inclui a chave de API
+        this.logger.error(`Erro ao buscar dados da API: ${error?.message}`);
         finished = true;
       }
     }
+
+    if (complete) {
+      await this.prisma.syncState.upsert({
+        where: { id: 1 },
+        update: { lastCompleteAt: syncStartedAt },
+        create: { id: 1, lastCompleteAt: syncStartedAt },
+      });
+    }
+    return complete;
   }
 
   async getAllWorkOrders() {
     return this.prisma.workOrder.findMany();
+  }
+
+  async getStatus() {
+    const estado = await this.prisma.syncState.findUnique({ where: { id: 1 } });
+    return { ultimaSincronizacao: estado?.lastCompleteAt ?? null };
   }
 }

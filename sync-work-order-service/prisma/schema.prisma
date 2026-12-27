@@ -24,6 +24,13 @@ model WorkOrder {
   schedgroupDescription String?
   assignedToPersonCode String?
   assignedToPersonName String?
+  targetDate     DateTime? // Data da OS (TARGETDATE no EAM)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+// Linha única (id = 1) com a última sincronização completa
+model SyncState {
+  id             Int      @id
+  lastCompleteAt DateTime
 }

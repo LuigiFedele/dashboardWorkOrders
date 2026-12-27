@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")" || exit 1
 
 echo "--------------------------------"
 echo "Inicializando ambiente local de produção (Linux)..."
@@ -33,7 +34,7 @@ then
     npm install -g serve
 fi
 
-gnome-terminal -- bash -c "serve -s build -l 3000; exec bash"
+gnome-terminal -- bash -c "serve -s build -l tcp://127.0.0.1:3000; exec bash"
 cd ..
 
 sleep 5
